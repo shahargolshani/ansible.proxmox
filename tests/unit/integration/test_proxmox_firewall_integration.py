@@ -82,3 +82,15 @@ def test_configured_guest_selection_does_not_evaluate_absent_automatic_discovery
             },
         ],
     )
+
+
+@pytest.mark.parametrize("kind", ["alias", "ipset", "security_group"])
+def test_firewall_targets_use_token_only_connection_defaults(kind):
+    path = ROOT / "tests/integration/targets" / ("proxmox_firewall_" + kind) / "tasks/main.yml"
+    defaults = yaml.safe_load(path.read_text())[0]["module_defaults"]["group/ansible.proxmox.proxmox"]
+
+    assert "api_password" not in defaults
+    assert "api_otp" not in defaults
+    assert defaults["api_user"] == "{{ proxmox_api_user | default(omit, true) }}"
+    assert defaults["api_token_id"] == "{{ proxmox_api_token_id | default(omit, true) }}"
+    assert defaults["api_token_secret"] == "{{ proxmox_api_token_secret | default(omit, true) }}"
